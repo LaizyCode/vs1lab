@@ -37,7 +37,7 @@ class InMemoryGeoTagStore{
         );
     }
 
-    getNearbyGeoTags(location, radius = 500){
+    getNearbyGeoTags(location, radius = 500000){
         const sourceLat = parseFloat(location.latitude);
         const sourceLon = parseFloat(location.longitude);
 

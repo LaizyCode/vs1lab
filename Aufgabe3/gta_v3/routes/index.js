@@ -48,8 +48,13 @@ for (const tag of GeoTagExamples.tagList) {
 
 // TODO: extend the following route example if necessary
 router.get('/', (req, res) => {
+    const tags = [];
+    for (const tag of GeoTagExamples.tagList) {
+        const geoTag = new GeoTag(tag[1], tag[2], tag[0], tag[3]);
+        tags.push(geoTag);
+    }
     res.render('index', {
-        taglist: [],
+        taglist: tags,
         latitude: '',
         longitude: ''
     });
