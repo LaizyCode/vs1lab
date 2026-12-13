@@ -171,7 +171,7 @@ router.get("/api/geotags", (req,res) => {
   const radiusParameter = req.query.radius;
   const radius = radiusParameter != null ? radiusParameter : defaultRadius;
   const searchTerm = req.query.searchTerm; 
-  let result;
+  let result = [];
 
   if(searchTerm){
     result = tagStore.searchNearbyGeoTags({longitude, latitude}, searchTerm.trim(), radius);
@@ -180,7 +180,24 @@ router.get("/api/geotags", (req,res) => {
     result = tagStore.getNearbyGeoTags({longitude, latitude}, radius);
   }
 
-  res.status(200).json(result);
+  if (req.query.page !== undefined || req.query.limit !== undefined) {
+        const limit = Math.max(1, parseInt(req.query.limit, 10) || 5);
+        const totalItems = result.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+
+        let currentPage = parseInt(req.query.page, 10) || 1;
+        currentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+        const startIndex = (currentPage - 1) * limit;
+        const paginatedItems = result.slice(startIndex, startIndex + limit);
+
+        return res.status(200).json({
+            items: paginatedItems,
+            currentPage: currentPage,
+            totalPages: totalPages,
+            totalItems: totalItems
+        });
+    }
 });
 
 
