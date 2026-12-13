@@ -12,6 +12,8 @@
 
 const express = require('express');
 const router = express.Router();
+let tagId = 0;
+const defaultRadius = 500000; 
 
 /**
  * The module "geotag" exports a class GeoTagStore. 
@@ -28,6 +30,108 @@ const GeoTag = require('../models/geotag');
 const GeoTagStore = require('../models/geotag-store');
 
 // App routes (A3)
+
+/**
+ * The module "geotag-store" exports a class GeoTagStore. 
+ * It provides an in-memory store for geotag objects.
+ * 
+ * TODO: implement the module in the file "../models/geotag-store.js"
+ */
+// eslint-disable-next-line no-unused-vars
+const GeoTagExamples = require('../models/geotag-examples');
+const tagStore = new GeoTagStore();
+for (const tag of GeoTagExamples.tagList) {
+    const geoTag = new GeoTag(tag[1], tag[2], tag[0], tag[3], tagId);
+    tagId++;
+    tagStore.addGeoTag(geoTag);
+}
+
+/**
+ * Route '/' for HTTP 'GET' requests.
+ * (https://expressjs.com/en/4x/api/application/#appget)
+ *
+ * Requests cary no parameters
+ *
+ * As response, the ejs-template is rendered without geotag objects.
+ */
+
+// TODO: extend the following route example if necessary
+router.get('/', (req, res) => {
+    const tags = [];
+    for (const tag of GeoTagExamples.tagList) {
+        const geoTag = new GeoTag(tag[1], tag[2], tag[0], tag[3], tagId);
+        tagId++;
+        tags.push(geoTag);
+    }
+    res.render('index', {
+        taglist: tags,
+        latitude: '',
+        longitude: ''
+    });
+});
+
+/**
+ * Route '/tagging' for HTTP 'POST' requests.
+ * (https://expressjs.com/en/4x/api/application/#apppost)
+ *
+ * Requests cary the fields of the tagging form in the body.
+ * (https://expressjs.com/en/4x/api/request/#reqbody)
+ *
+ * Based on the form data, a new geotag is created and stored.
+ *
+ * As response, the ejs-template is rendered with geotag objects.
+ * All result objects are located in the proximity of the new geotag.
+ * To this end, "GeoTagStore" provides a method to search geotags 
+ * by radius around a given location.
+ */
+
+router.post("/tagging", (req, res) => {
+    const { latitude, longitude, name, hashtag } = req.body;
+
+    const newTag = new GeoTag(latitude, longitude, name, hashtag, tagId);
+    tagId++;
+
+    tagStore.addGeoTag(newTag);
+
+    res.render("index", {
+        taglist: tagStore.getNearbyGeoTags(newTag),
+        latitude: latitude,
+        longitude: longitude
+    });
+});
+
+/**
+ * Route '/discovery' for HTTP 'POST' requests.
+ * (https://expressjs.com/en/4x/api/application/#apppost)
+ *
+ * Requests cary the fields of the discovery form in the body.
+ * This includes coordinates and an optional search term.
+ * (https://expressjs.com/en/4x/api/request/#reqbody)
+ *
+ * As response, the ejs-template is rendered with geotag objects.
+ * All result objects are located in the proximity of the given coordinates.
+ * If a search term is given, the results are further filtered to contain 
+ * the term as a part of their names or hashtags. 
+ * To this end, "GeoTagStore" provides methods to search geotags 
+ * by radius and keyword.
+ */
+
+router.post("/discovery", (req, res) => {
+    const { latitude, longitude, searchTerm } = req.body;
+
+    const term = (searchTerm || '').trim();
+
+    const matchingTags = tagStore.searchNearbyGeoTags(
+        { latitude, longitude },
+        term
+    );
+
+    res.render("index", {
+        taglist: matchingTags,
+        latitude: latitude,
+        longitude: longitude
+    });
+});
 
 /**
  * Route '/' for HTTP 'GET' requests.
@@ -56,7 +160,28 @@ router.get('/', (req, res) => {
  * If 'latitude' and 'longitude' are available, it will be further filtered based on radius.
  */
 
-// TODO: ... your code here ...
+router.get("/api/geotags", (req,res) => {
+  const latitude = req.query.latitude; 
+  const longitude = req.query.longitude;
+  if(!latitude || !longitude){
+    res.status(400).json({"error": "Longitude or latitude is missing"});
+    return;
+  }
+  
+  const radiusParameter = req.query.radius;
+  const radius = radiusParameter != null ? radiusParameter : defaultRadius;
+  const searchTerm = req.query.searchTerm; 
+  let result;
+
+  if(searchTerm){
+    result = tagStore.searchNearbyGeoTags({longitude, latitude}, searchTerm.trim(), radius);
+  }
+  else {
+    result = tagStore.getNearbyGeoTags({longitude, latitude}, radius);
+  }
+
+  res.status(200).json(result);
+});
 
 
 /**
@@ -70,7 +195,25 @@ router.get('/', (req, res) => {
  * The new resource is rendered as JSON in the response.
  */
 
-// TODO: ... your code here ...
+router.post("/api/geotags", (req,res) => {
+  const latitude = req.body.latitude; 
+  const longitude = req.body.longitude;
+  const name = req.body.name;
+  if(!latitude || !longitude || !name){
+    res.status(400).json({"error": "Longitude, latitude or name is missing"});
+    return;
+  }
+
+  const hashtagParameter = req.body.hashtag;
+  const hashtag = hashtagParameter != null ? hashtagParameter : "";
+
+  const geoTag = new GeoTag(latitude, longitude, name, hashtag, tagId);
+  tagId++;
+
+  tagStore.addGeoTag(geoTag);
+
+  res.status(201).json({"Success" : "GeoTag has been added"});
+});
 
 
 /**
@@ -82,8 +225,16 @@ router.get('/', (req, res) => {
  *
  * The requested tag is rendered as JSON in the response.
  */
+router.get("/api/geotags/:id", (req,res) => {
+  const id = req.params.id;
+  const tag = tagStore.searchGeoTagById(id);
+  if (!tag){
+    res.status(400).json({"error": "There is no tag with id " + id});
+    return;
+  }
+  res.status(200).json(tag);
+});
 
-// TODO: ... your code here ...
 
 
 /**
@@ -99,8 +250,27 @@ router.get('/', (req, res) => {
  * Changes the tag with the corresponding ID to the sent value.
  * The updated resource is rendered as JSON in the response. 
  */
+router.put("/api/geotags/:id", (req,res) => {
+  const id = req.params.id;
+  const oldTag = tagStore.searchGeoTagById(id);
+  if(!oldTag){
+    res.status(400).json({"error": "There is no tag with id " + id});
+    return;
+  }
 
-// TODO: ... your code here ...
+  const latitude = req.body.latitude != null ? req.body.latitude : oldTag.latitude;
+  const longitude = req.body.longitude != null ? req.body.longitude : oldTag.longitude;
+  const name = req.body.name != null ? req.body.name : oldTag.name;
+  const hashtag = req.body.hashtag != null ? req.body.hashtag : oldTag.hashtag;
+
+  const updatedGeoTag = new GeoTag(latitude, longitude, name, hashtag, id);
+
+  tagStore.removeGeoTag(oldTag.name);
+  tagStore.addGeoTag(updatedGeoTag);
+
+  res.status(200).json(updatedGeoTag);
+});
+
 
 
 /**
@@ -114,6 +284,15 @@ router.get('/', (req, res) => {
  * The deleted resource is rendered as JSON in the response.
  */
 
-// TODO: ... your code here ...
+router.delete("/api/geotags/:id", (req,res) => {
+  const id = req.params.id;
+  const tag = tagStore.searchGeoTagById(id);
+  if(!tag){
+    res.status(400).json({"error": "There is no tag with id " + id});
+    return;
+  }
+  tagStore.removeGeoTag(tag.name);
+  res.status(200).json(tag);
+});
 
 module.exports = router;
