@@ -236,3 +236,34 @@ legend {
 #map { 
    height: 500px;
  }
+
+ 
+.discovery__pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.pagination__btn {
+    padding: 4px 10px;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    background-color: #f5f5f5;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+.pagination__btn:hover:not(:disabled) {
+    background-color: #e0e0e0;
+}
+
+.pagination__btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.pagination__info {
+    font-size: 0.9rem;
+}
