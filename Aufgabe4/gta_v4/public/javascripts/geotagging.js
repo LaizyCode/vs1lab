@@ -113,46 +113,6 @@ document.getElementById("tag-form").addEventListener("submit", async (e) =>{
     loadDiscoveryPage(1);
 });
 
-function updateDiscoveryWidget(geoTags) {
-    const resultsList = document.getElementById("discoveryResults");
-    resultsList.innerHTML = "";
-
-    for (const gtag of geoTags) {
-        const li = document.createElement("li");
-        li.textContent = `${gtag.name} ( ${gtag.latitude},${gtag.longitude}) ${gtag.hashtag}`;
-        resultsList.appendChild(li);
-    }
-
-    const lat = parseFloat(document.getElementById("discoveryFilterForm-latitude").value);
-    const lon = parseFloat(document.getElementById("discoveryFilterForm-longitude").value);
-    map.updateMarkers(lat, lon, geoTags);
-}
-
-function updatePaginationControls() {
-    const prevBtn = document.getElementById("prevPage");
-    const nextBtn = document.getElementById("nextPage");
-    const pageInfo = document.getElementById("pageInfo");
-
-    pageInfo.textContent = `Seite ${currentPage} / ${totalPages}`;
-
-    prevBtn.disabled = currentPage <= 1;
-    nextBtn.disabled = currentPage >= totalPages;
-}
-
-document.getElementById("prevPage").addEventListener("click", () => {
-    if (currentPage > 1) {
-        loadDiscoveryPage(currentPage - 1);
-    }
-});
-
-// Event-Listener für Pfeil nach rechts (>)
-document.getElementById("nextPage").addEventListener("click", () => {
-    if (currentPage < totalPages) {
-        loadDiscoveryPage(currentPage + 1);
-    }
-});
-
-// Discovery-Formular: Bei neuem Filter immer auf Seite 1 starten
 document.getElementById("discoveryFilterForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     await loadDiscoveryPage(1);
@@ -185,3 +145,42 @@ async function loadDiscoveryPage(page = 1) {
         console.error("Fehler beim Laden der Seite:", error);
     }
 }
+
+function updateDiscoveryWidget(geoTags) {
+    const resultsList = document.getElementById("discoveryResults");
+    resultsList.innerHTML = "";
+
+    for (const gtag of geoTags) {
+        const li = document.createElement("li");
+        li.textContent = `${gtag.name} ( ${gtag.latitude},${gtag.longitude}) ${gtag.hashtag}`;
+        resultsList.appendChild(li);
+    }
+
+    const lat = parseFloat(document.getElementById("discoveryFilterForm-latitude").value);
+    const lon = parseFloat(document.getElementById("discoveryFilterForm-longitude").value);
+    map.updateMarkers(lat, lon, geoTags);
+}
+
+function updatePaginationControls() {
+    const prevBtn = document.getElementById("prevPage");
+    const nextBtn = document.getElementById("nextPage");
+    const pageInfo = document.getElementById("pageInfo");
+
+    pageInfo.textContent = `Seite ${currentPage} / ${totalPages}`;
+
+    prevBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = currentPage >= totalPages;
+}
+
+document.getElementById("prevPage").addEventListener("click", () => {
+    if (currentPage > 1) {
+        loadDiscoveryPage(currentPage - 1);
+    }
+});
+
+document.getElementById("nextPage").addEventListener("click", () => {
+    if (currentPage < totalPages) {
+        loadDiscoveryPage(currentPage + 1);
+    }
+});
+
