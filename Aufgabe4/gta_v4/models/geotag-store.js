@@ -54,6 +54,16 @@ class InMemoryGeoTagStore{
         })
     }
 
+    searchOnlyTerm(searchTerm){
+        const tags = [];
+        for(const tag of this.#geotags){
+            if (searchTerm == tag.name || searchTerm == tag.hashtag){
+                tags.push(tag);
+            }
+        }
+        return tags;
+    }
+
     #calculateDistance(sourceLat, sourceLon, targetLat, targetLon){
         const R = 6371000; // Erdradius in Metern
         const dLat = (targetLat - sourceLat) * Math.PI / 180;

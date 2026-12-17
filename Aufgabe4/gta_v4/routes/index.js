@@ -163,17 +163,20 @@ router.get('/', (req, res) => {
 router.get("/api/geotags", (req,res) => {
   const latitude = req.query.latitude; 
   const longitude = req.query.longitude;
-  if(!latitude || !longitude){
-    res.status(400).json({"error": "Longitude or latitude is missing"});
-    return;
-  }
-  
   const radiusParameter = req.query.radius;
   const radius = radiusParameter != null ? radiusParameter : defaultRadius;
   const searchTerm = req.query.searchTerm; 
-  let result = [];
+  const result = [];
+  
+  if(!(latitude && longitude) && !searchTerm){
+    res.status(400).json({"error: ": "No location or searchterm passed"});
+    return;
+  }
 
-  if(searchTerm){
+  if(!latitude || !longitude){
+    result = tagStore.searchOnlyTerm(searchTerm);
+  }
+  else if(searchTerm){
     result = tagStore.searchNearbyGeoTags({longitude, latitude}, searchTerm.trim(), radius);
   }
   else {

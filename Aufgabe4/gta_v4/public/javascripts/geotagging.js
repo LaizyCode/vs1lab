@@ -105,7 +105,7 @@ document.getElementById("tag-form").addEventListener("submit", async (e) =>{
         }
     }
     catch (error) {
-        console.error("Fehler beim Erstellen: ", error);
+        console.error("Error while fetching: ", error);
     }
 
     document.getElementById("discoveryFilterForm-latitude").value = sendJson.latitude;
